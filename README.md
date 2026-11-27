@@ -50,11 +50,24 @@ not a code change.
 3. Back in the sheet, refresh the page, then choose **Punchlist > Set up sheet**
    and approve the permissions.
 
+### Try it first with sample jobs
+
+A fresh sheet starts in demo mode: Calendar ID on the Settings tab is `demo`,
+and the app shows the jobs on the **Sample Jobs** tab instead of a calendar.
+You can deploy (step 8) and click through it on your phone before connecting
+anything. Edit the sample rows to try your own title styles and notes
+(blank date = every day, blank start = all-day).
+
+When you're ready, choose **Punchlist > Remove demo (use my calendar)**. It
+deletes the Sample Jobs tab and any check-offs logged on sample jobs, then
+selects the Calendar ID cell for you. **Punchlist > Restore demo jobs** brings
+it back.
+
 ### Then, for both options
 
 4. **Settings tab:** enter your company name and the job calendar's ID
-   (Google Calendar > Settings > your calendar > Integrate calendar).
-   Leave it blank to use your main calendar.
+   (Google Calendar > Settings > your calendar > Integrate calendar), in place
+   of `demo`. Leave it blank to use your main calendar.
 5. **Techs tab:** one row per person: name, the tag you put in event titles,
    any other tags they go by, and their Google email. Set Role to `viewer`
    for office staff and managers who should see everything but have no tab.
@@ -75,7 +88,7 @@ When a tech signs in with the email on the Techs tab, their own tab opens first.
 | Setting | What it does |
 | --- | --- |
 | Company name | Shown at the top of the app |
-| Calendar ID | The calendar to read. An ID or the calendar's name. Blank = your main calendar |
+| Calendar ID | The calendar to read. An ID or the calendar's name. Blank = your main calendar. `demo` = the Sample Jobs tab |
 | Time zone | Blank = the sheet's time zone |
 | Tag position | `end`, `start`, or `either` |
 | Match guests | `yes` assigns untagged jobs to any tech invited as a guest |

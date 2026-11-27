@@ -15,15 +15,20 @@
  *   - Titles like "CJ Off" or "Mateo Out" become crew notes, not jobs.
  *   - Every check-off is written to the Log tab with who did it and when.
  *
+ * Demo: while Settings > Calendar ID is "demo", jobs come from the Sample Jobs tab
+ * instead of a calendar, so a fresh copy works right away. Punchlist > Remove demo
+ * deletes that tab and its log entries.
+ *
  * Setup: see README.md, or open the sheet and use Punchlist > Set up sheet.
  * License: MIT
  */
 
-const SHEETS = { SETTINGS: 'Settings', TECHS: 'Techs', CHECKLISTS: 'Checklists', LOG: 'Log' };
+const SHEETS = { SETTINGS: 'Settings', TECHS: 'Techs', CHECKLISTS: 'Checklists', LOG: 'Log', SAMPLES: 'Sample Jobs' };
+const DEMO_ID = 'demo';
 
 const DEFAULT_SETTINGS = [
   ['Company name', 'My Company', 'Shown at the top of the app.'],
-  ['Calendar ID', '', 'Google Calendar > Settings > (your calendar) > Integrate calendar > Calendar ID. Leave blank to use your main calendar.'],
+  ['Calendar ID', 'demo', 'demo = show the Sample Jobs tab (Punchlist > Remove demo when you are ready). Otherwise: Google Calendar > Settings > (your calendar) > Integrate calendar > Calendar ID. Blank = your main calendar.'],
   ['Time zone', '', 'Leave blank to use the sheet time zone (File > Settings).'],
   ['Tag position', 'either', 'Where the tech tag sits in event titles: end, start, or either.'],
   ['Match guests', 'yes', 'yes = if the title has no tag, assign the job to any tech invited as a guest.'],
@@ -62,6 +67,9 @@ function onOpen() {
     .addItem('Set up sheet', 'setupSheet')
     .addItem('Test my calendar', 'testCalendar')
     .addSeparator()
+    .addItem('Remove demo (use my calendar)', 'removeDemo')
+    .addItem('Restore demo jobs', 'restoreDemo')
+    .addSeparator()
     .addItem('How to publish the app', 'showPublishHelp')
     .addToUi();
 }
@@ -74,6 +82,9 @@ function setupSheet() {
   ensureSheet_(ss, SHEETS.CHECKLISTS, DEFAULT_CHECKLISTS, [140, 420]);
   const log = ensureSheet_(ss, SHEETS.LOG, [['Timestamp', 'Job date', 'Event ID', 'Job', 'Task', 'Done', 'By']], [160, 100, 200, 220, 320, 60, 220]);
   log.getRange('B:B').setNumberFormat('@'); // keep job dates as plain text
+  const settings = ss.getSheetByName(SHEETS.SETTINGS).getDataRange().getValues();
+  const calRow = settings.find(r => String(r[0]).trim().toLowerCase() === 'calendar id');
+  if (calRow && String(calRow[1]).trim().toLowerCase() === DEMO_ID) ensureSamples_(ss);
   const first = ss.getSheets()[0];
   if (first.getName() === 'Sheet1' && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
   ss.setActiveSheet(ss.getSheetByName(SHEETS.SETTINGS));
@@ -92,6 +103,125 @@ function ensureSheet_(ss, name, rows, widths) {
 }
 
 /** Reads the next 7 days and reports what the app would show. Use it to check your setup. */
+/* ------------------------------------------------------------------ */
+/* Demo: sample jobs from a sheet tab                                  */
+/* ------------------------------------------------------------------ */
+
+const SAMPLE_JOBS = [
+  ['Date', 'Start', 'End', 'Title', 'Location', 'Notes (one task per line)', 'Guests'],
+  ['', '8:00 AM', '11:00 AM', 'Hartwell Residence Prewire - AR', '412 Magnolia Way',
+    'Theater: 7.2.4 speaker wire + 2 HDMI to rack\nCat6 to every TV location (6)\nSmurf tube to the patio TV\nGate code: 4471', ''],
+  ['', '12:30 PM', '3:00 PM', 'Delgado Service - AR', '1930 Ridge Rd',
+    'Kitchen keypad not responding\nReplace batteries in 3 remotes\nAlarm: Client will disarm', ''],
+  ['', '9:00 AM', '1:00 PM', '[JL] Okafor Media Room Install', '88 Brookline Ct',
+    'Mount 85" TV and soundbar\nProgram remote: TV, cable, Apple TV\nContact: Ada, 555-0142', ''],
+  ['', '2:00 PM', '4:00 PM', 'Brennan Residence (JL)', '64 Oak Hollow',
+    'Wi-Fi drops in the primary bedroom\nCheck the AP in the attic\nWifi: Brennan-Home', ''],
+  ['', '', '', 'Office Off', '', '', '']
+];
+
+/** Creates the Sample Jobs tab if it is missing. */
+function ensureSamples_(ss) {
+  if (ss.getSheetByName(SHEETS.SAMPLES)) return;
+  const sh = ensureSheet_(ss, SHEETS.SAMPLES, SAMPLE_JOBS, [100, 90, 90, 260, 200, 380, 200]);
+  sh.getRange('A:C').setNumberFormat('@');
+  sh.getRange(2, 6, sh.getLastRow(), 1).setWrap(true);
+  sh.getRange(1, 8).setValue('Blank date = shows every day. Blank start = all-day. These are demo jobs: Punchlist > Remove demo deletes this tab.')
+    .setFontColor('#8a8a84').setFontStyle('italic');
+}
+
+/** Deletes the Sample Jobs tab and its log rows, and clears "demo" from Settings. */
+function removeDemo() {
+  const ui = SpreadsheetApp.getUi();
+  const ok = ui.alert('Remove demo?',
+    'This deletes the Sample Jobs tab and any check-offs logged on sample jobs. ' +
+    'Your Techs and Checklists tabs are not touched (edit or delete the example rows yourself).\n\n' +
+    'Then enter your calendar on the Settings tab.', ui.ButtonSet.OK_CANCEL);
+  if (ok !== ui.Button.OK) return;
+
+  const ss = SpreadsheetApp.getActive();
+  const samples = ss.getSheetByName(SHEETS.SAMPLES);
+  if (samples) ss.deleteSheet(samples);
+
+  const log = ss.getSheetByName(SHEETS.LOG);
+  if (log && log.getLastRow() > 1) {
+    const ids = log.getRange(2, 3, log.getLastRow() - 1, 1).getValues();
+    for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]).indexOf(DEMO_ID + '-') === 0) log.deleteRow(i + 2);
+  }
+
+  const settings = ss.getSheetByName(SHEETS.SETTINGS);
+  const rows = settings.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim().toLowerCase() === 'calendar id') {
+      if (String(rows[i][1]).trim().toLowerCase() === DEMO_ID) settings.getRange(i + 1, 2).setValue('');
+      ss.setActiveSheet(settings);
+      settings.getRange(i + 1, 2).activate();
+    }
+  }
+  CacheService.getScriptCache().removeAll(['state_' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd')]);
+  toast_('Demo removed. Paste your Calendar ID into the selected cell (blank = your main calendar), then run Test my calendar.');
+}
+
+/** Puts the Sample Jobs tab back and sets Calendar ID to demo. */
+function restoreDemo() {
+  const ss = SpreadsheetApp.getActive();
+  ensureSamples_(ss);
+  const settings = ss.getSheetByName(SHEETS.SETTINGS);
+  const rows = settings.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim().toLowerCase() === 'calendar id') settings.getRange(i + 1, 2).setValue(DEMO_ID);
+  }
+  toast_('Demo is back on. Calendar ID is set to "demo".');
+}
+
+/** Acts like a CalendarApp calendar, but reads the Sample Jobs tab. */
+function sampleCalendar_(cfg) {
+  return {
+    getName: () => 'Sample Jobs tab (demo)',
+    getEvents: (start, end) => {
+      const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.SAMPLES);
+      if (!sh || sh.getLastRow() < 2) return [];
+      const tz = cfg.tz, out = [];
+      const dayStart = new Date(start);
+      while (dayStart < end) {
+        const dayStr = Utilities.formatDate(dayStart, tz, 'yyyy-MM-dd');
+        sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach((r, i) => {
+          if (!String(r[3]).trim()) return;
+          const d = r[0] instanceof Date ? Utilities.formatDate(r[0], SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd') : String(r[0]).trim();
+          if (d && d !== dayStr) return;
+          const base = Utilities.parseDate(dayStr + ' 00:00:00', tz, 'yyyy-MM-dd HH:mm:ss');
+          const s = timeOfDay_(r[1]), e = timeOfDay_(r[2]);
+          const allDay = s === null;
+          const st = new Date(base.getTime() + (allDay ? 0 : s));
+          const en = new Date(base.getTime() + (allDay ? 864e5 : (e === null ? s + 36e5 : e)));
+          out.push({
+            getId: () => DEMO_ID + '-' + (i + 2) + '-' + dayStr,
+            getTitle: () => String(r[3]),
+            getDescription: () => String(r[5] || ''),
+            getLocation: () => String(r[4] || ''),
+            isAllDayEvent: () => allDay,
+            getStartTime: () => st,
+            getEndTime: () => en,
+            getGuestList: () => String(r[6] || '').split(',').map(x => x.trim()).filter(Boolean).map(x => ({ getEmail: () => x }))
+          });
+        });
+        dayStart.setTime(dayStart.getTime() + 864e5);
+      }
+      return out;
+    }
+  };
+}
+
+/** "8:00 AM", "14:30" or a sheet time value -> milliseconds after midnight, or null if blank. */
+function timeOfDay_(v) {
+  if (v instanceof Date) return (v.getHours() * 60 + v.getMinutes()) * 6e4;
+  const m = String(v).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?m?\.?$/i);
+  if (!m) return null;
+  let h = +m[1] % 24;
+  if (m[3]) h = (h % 12) + (/p/i.test(m[3]) ? 12 : 0);
+  return (h * 60 + (+m[2] || 0)) * 6e4;
+}
+
 function testCalendar() {
   const cfg = loadConfig_();
   const cal = getCalendar_(cfg);
@@ -165,6 +295,7 @@ function getPunchlist(dateStr) {
   const me = cfg.techs.find(t => t.email && t.email === email);
   return {
     company: cfg.company,
+    demo: cfg.calendarId.toLowerCase() === DEMO_ID,
     date: Utilities.formatDate(day, cfg.tz, 'yyyy-MM-dd'),
     dateLabel: Utilities.formatDate(day, cfg.tz, 'EEE, MMM d'),
     techs: cfg.techs.filter(t => t.tag && t.role !== 'viewer').map(t => ({ tag: t.tag, name: t.name })),
@@ -235,6 +366,7 @@ function loadConfig_() {
 }
 
 function getCalendar_(cfg) {
+  if (cfg.calendarId.toLowerCase() === DEMO_ID) return sampleCalendar_(cfg);
   if (!cfg.calendarId) return CalendarApp.getDefaultCalendar();
   let cal = CalendarApp.getCalendarById(cfg.calendarId);
   if (!cal) {
