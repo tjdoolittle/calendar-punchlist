@@ -37,7 +37,7 @@ not a code change.
 
 ### Option A: copy the template
 
-1. Open the template sheet (link coming soon; use Option B for now) and click **Make a copy**.
+1. Open the [template sheet](https://docs.google.com/spreadsheets/d/119DZ1dY1v_5QpD0J1tNDg1fYo8OGmFG38Dh2mZ8dtzE/copy) and click **Make a copy**.
 2. In your copy, wait for the **Punchlist** menu to appear (refresh if needed),
    then choose **Punchlist > Set up sheet** and approve the permissions.
 3. Continue at step 4 below.
