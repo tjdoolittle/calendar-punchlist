@@ -6,7 +6,7 @@ no server, no subscription, no AI, and your client info never leaves Google.
 
 **[Try the live demo](https://tjdoolittle.github.io/punchlist/demo/)** (sample data, works on your phone)
 
-<p align="center"><img src="docs/screenshot.png" alt="Three phone screens: a tech's jobs with checklists, the All tab, and dark mode" ></p>
+<p align="center"><img src="docs/screenshot.png" alt="Punchlist on a phone: a job with its gate code, tasks from the event notes, and standard prewire steps" ></p>
 
 Built for AV, low-voltage and home automation crews, but it works for any team
 that already schedules jobs on a Google Calendar: electricians, HVAC, cleaners,

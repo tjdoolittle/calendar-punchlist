@@ -210,7 +210,6 @@
       var p = dateStr.split('-'), d = new Date(+p[0], p[1] - 1, +p[2]), dow = d.getDay(), r = seed(dateStr);
       var label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
       var base = { company: 'Example AV Co.', date: dateStr, dateLabel: label, techs: techs, me: '', jobs: [], crew: [] };
-      if (dow === 0 || dow === 6) { base.crew.push({ text: 'Weekend', tech: '' }); return base; }
       var start = Math.floor(r() * pool.length), slots = [[8, 11], [12, 15], [9, 12], [13, 16], [8, 12]];
       var who = ['AR', 'JL', 'SP', 'AR', 'JL'];
       var off = techs[Math.floor(r() * 3)].tag;
